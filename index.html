@@ -2065,8 +2065,8 @@ function houseCheck(loud){var h=houseFind();if(!h)return null;var y0=h.y0,wall=t
     else if(topY(x,z,y0+12)<=y0+1)roof=false}
   var score={wall:wall&&door>=1&&door<=2,door:door>=1&&door<=2,win:win>=1,roof:roof},ok=score.wall&&score.win&&score.roof,key=h.x0+','+h.z0+','+h.x1+','+h.z1;
   state.houses=state.houses||[];
-  if(ok&&state.houses.indexOf(key)<0){state.houses.push(key);state.gems+=15;addXP(120);fanfare();burst&&burst();updHud();saveSoon();
-    showModal('<div class="reward">🏡</div><h2>Настоящий дом!</h2><p>Стены ✓ · Дверь ✓ · Окна ✓ · Крыша ✓</p><p>+15 💎 и +120 опыта</p><p class="small">Домов построено: '+state.houses.length+'</p><button class="go" id="hok">Ура!</button>');document.getElementById('hok').onclick=hideModal}
+  if(ok&&state.houses.indexOf(key)<0){state.houses.push(key);var hg=gemGain(10,'home');addXP(120);fanfare();burst&&burst();updHud();saveSoon();
+    showModal('<div class="reward">🏡</div><h2>Настоящий дом!</h2><p>Стены ✓ · Дверь ✓ · Окна ✓ · Крыша ✓</p><p>'+(hg>0?'+'+hg+' 💎 и ':'')+'+120 опыта</p><p class="small">Домов построено: '+state.houses.length+'</p><button class="go" id="hok">Ура!</button>');document.getElementById('hok').onclick=hideModal}
   else if(loud&&!ok){var miss=[];if(!score.door)miss.push('🚪 дверь (проём 1 кубик шириной и 2 высотой)');if(!score.wall)miss.push('🧱 стены без дыр');if(!score.win)miss.push('🪟 окно из стекла');if(!score.roof)miss.push('🏠 крыша');toast('Для настоящего дома не хватает: '+miss.join(', '))}
   return score}
 var _hcT=null;function houseCheckSoon(){clearTimeout(_hcT);_hcT=setTimeout(function(){try{houseCheck(false)}catch(e){}},700)}
@@ -2077,9 +2077,15 @@ var _hcT=null;function houseCheckSoon(){clearTimeout(_hcT);_hcT=setTimeout(funct
 // ===== 🐑 Барашков не обижаем — стрижём! 🧶 шерсть: 5 клубков = +1 сердечко =====
 function shearCheck(){if(!player||state.dim!=null)return;var fx=Math.sin(player.face),fz=Math.cos(player.face);
   var sh=ents.find(function(e){if(e.type!=='sheep'||e.dead||e.shornT>0)return false;var dx=e.x-player.x,dz=e.z-player.z,d=Math.hypot(dx,dz);return d<2.4&&(dx*fx+dz*fz)/(d||1)>0.2});
-  if(!sh)return;sh.shornT=90;state.wool=(state.wool||0)+1;puff(sh.x,sh.y+0.9,sh.z,[1,1,1],18,3);tone(520,.08,'triangle',.06);say(sh,'Бе-е! Спасибо за стрижку 🧶',1.8);
-  var w=state.wool;if(w%5===0){if(player.hp<player.maxhp){player.hp++;toast('🧶×5 — бабушка связала тёплый шарф! +1 ❤️')}else{state.gems+=3;toast('🧶×5 — сердечки полные, продали шарф: +3 💎')}updHud();fanfare()}
-  else toast('🧶 Шерсть: '+w+' (каждые 5 клубков = ❤️)');saveSoon()}
+  if(!sh)return;var d=today();if(state.woolDay!==d){state.woolDay=d;state.woolToday=0}
+  if((state.wool||0)>=10){say(sh,'Бе-е! Корзинка уже полная 🧶',1.5);toast('🧺 В корзинке уже 10 клубков — сначала потрать их на сердечки');return}
+  if((state.woolToday||0)>=15){say(sh,'Бе-е… шерсть отрастёт завтра 😴',1.5);toast('🐑 Барашки на сегодня подстрижены. Шерсть отрастёт завтра!');return}
+  sh.shornT=90;state.wool=(state.wool||0)+1;state.woolToday=(state.woolToday||0)+1;puff(sh.x,sh.y+0.9,sh.z,[1,1,1],18,3);tone(520,.08,'triangle',.06);say(sh,'Бе-е! Спасибо за стрижку 🧶',1.8);
+  woolUse(true);saveSoon()}
+// шерсть идёт только на сердечки: 5 клубков = +1 ❤️, и только когда сердечко потеряно (запас — до 10 клубков)
+function woolUse(loud){if((state.wool||0)>=5&&player&&player.hp<player.maxhp){state.wool-=5;player.hp++;updHud();fanfare();toast('🧶×5 — бабушка связала тёплый шарф! +1 ❤️');return true}
+  if(loud)toast('🧶 Клубков: '+(state.wool||0)+'/10 · 5 клубков = +1 ❤️, когда сердечко потеряно');return false}
+setInterval(function(){if(player&&state.dim==null&&!paused)woolUse(false)},3000);
 var _atkS=attack;attack=function(){var r=_atkS.apply(this,arguments);try{shearCheck()}catch(e){}return r};
 setInterval(function(){if(typeof ents==='undefined')return;ents.forEach(function(e){if(e.type==='sheep'&&e.shornT>0)e.shornT-=1})},1000);
 
