@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'kz.tsc.zvezdnygame'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'kz.tsc.zvezdnygame'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        family { storeFile file(System.getenv('KS_FILE') ?: 'ks.jks'); storePassword System.getenv('KS_PASS') ?: ''; keyAlias 'zvezdny'; keyPassword System.getenv('KS_PASS') ?: '' }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.family } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
