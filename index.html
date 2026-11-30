@@ -904,7 +904,10 @@ function nextTask(){
   var dots='';for(var i=0;i<c.need;i++)dots+='<i class="'+(i<c.ok?'y':'')+'"></i>';
   showModal('<h2>'+title+'</h2><div class="dots">'+dots+'</div>'+(t.label?'<p>'+t.label+'</p>':'')+'<div class="qtext'+(t.small?' small':'')+'">'+t.html+'</div><div class="ans">'+t.ch.map(function(x){return '<button data-v="'+x+'">'+x+'</button>'}).join('')+'</div><button class="go" id="mcl" style="background:#d5e2f4;color:#1c2745;box-shadow:none">Потом</button>');
   Array.prototype.forEach.call(document.querySelectorAll('#mbox .ans button'),function(b){b.onclick=function(){answer(b)}});
-  document.getElementById('mcl').onclick=function(){hideModal();taskCtx=null;cooldownTask=4};
+  document.getElementById('mcl').onclick=function(){hideModal();taskCtx=null;try{speechSynthesis.cancel()}catch(e){}cooldownTask=4};
+  var sp=document.createElement('button');sp.textContent='🔊';sp.title='Прочитать вслух';sp.style.cssText='position:absolute;top:10px;right:12px;width:46px;height:46px;border-radius:50%;border:0;background:#eaf4ff;font-size:1.4rem;box-shadow:0 3px 0 #c9dbf2';
+  var mb=document.getElementById('mbox');if(getComputedStyle(mb).position==='static')mb.style.position='relative';mb.appendChild(sp);sp.onclick=function(){sayParts(taskSpeech(t),true)};
+  setTimeout(function(){if(taskCtx&&taskCtx.cur===t)sayParts(taskSpeech(t),true)},250);
 }
 var cooldownTask=0;
 function answer(b){var c=taskCtx,t=c.cur;if(c.lock)return;c.lock=true;
@@ -918,7 +921,19 @@ function finishTasks(){var c=taskCtx;taskCtx=null;hideModal();
   if(c.kind==='w3'){addXP(25);c.obj.cb()}
   if(c.kind==='forge'){c.obj.cb()}
   if(c.kind==='portal'){portalPay(c.obj,false);state.dimOpen.push(c.obj);dimEnter(c.obj)}}
-function speakW(w,lg){try{var u=new SpeechSynthesisUtterance(w);u.lang=lg==='en'?'en-US':lg==='kk'?'kk-KZ':'ru-RU';u.rate=0.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function ttsVoice(lg){try{var vs=speechSynthesis.getVoices(),re=lg==='en'?/^en/i:lg==='kk'?/^kk/i:/^ru/i,c=vs.filter(function(v){return re.test(v.lang)});
+  if(!c.length&&lg==='kk')c=vs.filter(function(v){return /^ru/i.test(v.lang)});if(!c.length)return null;return c.find(function(v){return /female|жен|milena|irina|svetlana|samantha|karen|google/i.test(v.name)})||c[0]}catch(e){return null}}
+function sayParts(parts,cancel){if(state.mute||state.allOff)return;try{if(cancel)speechSynthesis.cancel();parts.forEach(function(p){if(!p||!p[0])return;var u=new SpeechSynthesisUtterance(String(p[0]).replace(/[\u{1F300}-\u{1FAFF}☀-➿«»]/gu,''));var v=ttsVoice(p[1]);u.lang=p[1]==='en'?'en-US':p[1]==='kk'?(v&&/^kk/i.test(v.lang)?'kk-KZ':'ru-RU'):'ru-RU';if(v)u.voice=v;u.rate=p[1]==='ru'?0.95:0.8;u.volume=typeof gacVol==='function'?gacVol('volVo'):1;speechSynthesis.speak(u)})}catch(e){}}
+function speakW(w,lg){sayParts([[w,lg||'ru']],true)}
+// озвучка вопроса: казахская часть — казахским голосом, русская — русским; загадку читаем целиком
+function taskSpeech(t){var L=t.label||'',parts=[],m=L.match(/^(.*?)\s*\((.*)\)\s*$/);
+  if(t.lang==='kk'||/[ӘәҒғҚқҢңӨөҰұҮүҺһІі]/.test(L)){if(m){parts.push([m[1].replace(/Қазақша:\s*/,'Қазақша. '),'kk']);parts.push([m[2],'ru'])}else parts.push([L,/[ӘәҒғҚқҢңӨөҰұҮүІі]/.test(L)?'kk':'ru'])}
+  else if(L)parts.push([L,'ru']);
+  if(/^«/.test(t.html||'')&&!/[ӘәҒғҚқҢңӨөҰұҮүІі]/.test(t.html))parts.push([t.html.replace(/<[^>]+>/g,''),'ru']);
+  else if(/^«/.test(t.html||''))parts.push([t.html.replace(/<[^>]+>/g,''),'kk']);
+  else if(/^[0-9 +\-−×=?]+$/.test((t.html||'').replace(/<[^>]+>/g,'')))parts.push([t.html.replace(/<[^>]+>/g,'').replace('−',' минус ').replace('×',' умножить на ').replace('= ?',' равно сколько?'),'ru']);
+  if(t.say&&/буквы/.test(L))parts.push([t.say,t.lang||'ru']);
+  return parts}
 
 /* ================= sound & effects ================= */
 var ac=null;function tone(f,d,type,vol,delay){try{ac=GAC();var t0=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type=type||'triangle';g.gain.setValueAtTime(vol||.14,t0);g.gain.exponentialRampToValueAtTime(.001,t0+(d||.2));o.connect(g);g.connect(SFXOUT());o.start(t0);o.stop(t0+(d||.2)+.02)}catch(e){}}
