@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
-    <application android:label="Звёздный ДОМ" android:icon="@mipmap/ic_launcher" android:allowBackup="true"
+    <application android:label="Звёздный ДОМ 2" android:icon="@mipmap/ic_launcher" android:allowBackup="true"
         android:hardwareAccelerated="true" android:theme="@style/AppTheme">
         <activity android:name=".MainActivity" android:exported="true"
             android:screenOrientation="fullSensor"
