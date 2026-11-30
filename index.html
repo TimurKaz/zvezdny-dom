@@ -17,7 +17,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font-family:"Nunito","Segoe UI",system-ui,sans-serif;color:#1c2745;user-select:none;-webkit-user-select:none;touch-action:none}
-canvas#c{display:block;width:100vw;height:100vh;touch-action:none}
+canvas#c{display:block;position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;touch-action:none}
 button{font-family:inherit}
 .top{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;pointer-events:none;z-index:5}
 .col{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
@@ -82,6 +82,7 @@ body.w3on #mm,body.w3on #map,body.w3on #mode,body.w3on #who,body.w3on #reset,bod
 .swl{display:flex;flex-direction:column;gap:6px;max-height:56vh;overflow:auto;text-align:left}.swc{border:3px solid #ccc;border-radius:12px;padding:6px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff}.swc.on{background:#fff7d6}.swc b{flex:1 1 100%}.swc span{flex:1;font-size:.85rem;color:#3b4a6b}.swc button{font:inherit;font-weight:800;font-size:.85rem;border:0;border-radius:10px;padding:5px 10px;background:#ffd23f;color:#1c2745;margin-left:4px}.swc i{font-size:.8rem;color:#38b29a;margin-left:4px}
 
 @media (max-aspect-ratio:1/1){
+ #mm{display:none!important}
  .top{flex-direction:column!important;align-items:stretch!important;gap:6px}
  .colr{order:-1;align-items:flex-end!important;width:100%}
  .colr .hrow{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
@@ -290,7 +291,18 @@ function genWorld(){
       if(i%11===5)set(Math.round(x),Math.round(y)+3,Math.round(z),get(Math.round(x),Math.round(y)+3,Math.round(z))?LAMP:0)}
     return [Math.round(x),Math.round(y),Math.round(z)]}
   var end1=cave(M3.x+M3.r+1,1,M3.z,Math.PI,32);SECRETS[3].x=end1[0];SECRETS[3].z=end1[2];SECRETS[3].y=end1[1];
-  cave(MOUNT.x-MOUNT.r-1,1,MOUNT.z+4,0.15,18);cave(MOUNT.x,1,MOUNT.z+MOUNT.r+1,-Math.PI/2,14);
+  ARM_CAVES=[cave(MOUNT.x-MOUNT.r-1,1,MOUNT.z+4,0.15,18),cave(MOUNT.x,1,MOUNT.z+MOUNT.r+1,-Math.PI/2,14)];
+  // ЛАБИРИНТ внутри большой горы M3 (7×7 комнат), вход с востока
+  (function(){var N=7,x0=M3.x-10,z0=M3.z-10,vis={},st=[[0,3]],dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+    function room(i,j){for(var a=0;a<2;a++)for(var b=0;b<2;b++)for(var y=1;y<=3;y++)set(x0+i*3+a,y,z0+j*3+b,0)}
+    function gap(i,j,di,dj){for(var k=0;k<2;k++)for(var y=1;y<=3;y++){if(di)set(x0+i*3+(di>0?2:-1),y,z0+j*3+k,0);else set(x0+i*3+k,y,z0+j*3+(dj>0?2:-1),0)}}
+    vis['0,3']=1;room(0,3);
+    while(st.length){var c=st[st.length-1],opts=dirs.filter(function(d){var ni=c[0]+d[0],nj=c[1]+d[1];return ni>=0&&nj>=0&&ni<N&&nj<N&&!vis[ni+','+nj]});
+      if(!opts.length){st.pop();continue}var d=opts[Math.floor(srnd()*opts.length)],ni=c[0]+d[0],nj=c[1]+d[1];gap(c[0],c[1],d[0],d[1]);room(ni,nj);vis[ni+','+nj]=1;st.push([ni,nj])}
+    for(var i=0;i<N;i++)for(var j=0;j<N;j++)if((i+j)%3===0)set(x0+i*3,4,z0+j*3,LAMP);
+    // вход: тоннель от восточной комнаты (6,3) наружу
+    for(var x=x0+N*3-1;x<=M3.x+M3.r+3;x++)for(var k=0;k<2;k++)for(var y=1;y<=3;y++)set(x,y,z0+9+k,0);
+    LABY={x:x0+9+1,z:z0+9+1,ex:M3.x+M3.r+3,ez:z0+10}})();
   // "ЗД" letters on the big mountain (secret)
   var LT=SECRETS[5],ly=topY(LT.x,LT.z)+1,letters=['###...###.','..#..#..#.','.##..#..#.','..#.#####.','###.#...#.'];
   letters.forEach(function(row,ry){for(var rx=0;rx<row.length;rx++)if(row[rx]==='#')set(LT.x-5+rx,ly+4-ry,LT.z,W_RE)});
@@ -341,7 +353,7 @@ function genWorld(){
     VILLAGES.push(v)}
 
 }
-var CAVE_ENDS=[],HOMES0=[[62,74],[90,92],[64,92],[92,68]];
+var ARM_CAVES=[],LABY=null,CAVE_ENDS=[],HOMES0=[[62,74],[90,92],[64,92],[92,68]];
 var SECRETS=[{n:'🦆 Огромная уточка в озере',x:52,z:112,r:4},{n:'🌳 Тайная комната в великом дереве',x:44,z:30,r:1.6,inside:true},{n:'🏰 Вершина замка на острове',x:116,z:206,r:3,minY:7},{n:'💎 Золотой сундук в глубине пещеры',x:0,z:0,r:3},
   {n:'⛄ Снеговик в снежной стране',x:190,z:60,r:2.5},{n:'🔤 Надпись «ЗД» на горе',x:120,z:30,r:6,minY:8},{n:'🐧 Пингвины на льдине',x:216,z:38,r:3},{n:'🔺 Вершина пирамиды',x:132,z:134,r:2,minY:7}];
 
@@ -1154,6 +1166,7 @@ function drawPenguin(e){var s=e.chick?0.55:1,base=M(T(e.x,e.y,e.z),RY(e.face),S(
   box(base,-0.29,0.8,0,0,0,-0.2,0,0.08,0.45,0.25,k,null,0.3+sw);box(base,0.29,0.8,0,0,0,-0.2,0,0.08,0.45,0.25,k,null,-0.3-sw);
   box(base,-0.12,0.06,0.08,0,0,0,0,0.14,0.06,0.24,[1,0.6,0.15]);box(base,0.12,0.06,0.08,0,0,0,0,0.14,0.06,0.24,[1,0.6,0.15])}
 function drawItem(e){var y=e.y+0.25+Math.sin(e.idle*2)*0.08,m=M(T(e.x,y,e.z),RY(e.idle));
+  if(e.kind==='armor'){var c=e.col||[0.8,0.85,1];m=M(T(e.x,e.y+0.55+Math.sin(e.idle*2)*0.12,e.z),RY(e.idle*1.5));drawM(M(m,S(0.62,0.7,0.22)),c);drawM(M(m,T(0,0.28,0.02),S(0.7,0.18,0.24)),[c[0]*0.8,c[1]*0.8,c[2]*0.8]);drawM(M(m,T(0,0,0.12),S(0.14,0.4,0.04)),[1.6,1.4,0.5]);drawM(M(m,T(0,-0.5,0),S(0.08,0.08,0.08)),[2,2,1.4]);return}
   if(e.kind==='apple'){drawM(M(m,S(0.34,0.32,0.34)),[1,0.25,0.25]);drawM(M(m,T(0,0.22,0),S(0.04,0.12,0.04)),[0.45,0.3,0.15]);drawM(M(m,T(0.07,0.25,0),S(0.12,0.04,0.08)),[0.3,0.8,0.3])}
   else{drawM(M(m,T(0,-0.05,0),S(0.12,0.28,0.12)),[1,0.97,0.9]);drawM(M(m,T(0,0.15,0),S(0.38,0.16,0.38)),[1,0.25,0.25]);drawM(M(m,T(0.08,0.235,0.05),S(0.07,0.02,0.07)),[1.2,1.2,1.2])}}
 
@@ -1833,14 +1846,14 @@ function cfgOpen(){if(!player)return;var st=state,pc=function(k){return Math.rou
   showModal('<h2>⚙️ Настройки</h2><p style="margin:0">Игра на паузе</p>'+
     '<div style="display:flex;flex-wrap:wrap">'+tg('cAll',!st.allOff,'🔈 Весь звук')+tg('cVo',!st.mute,'🗣 Голоса')+tg('cMu',!st.noMusic,'🎵 Музыка')+'</div>'+
     sl('cVM','🎵 Громкость музыки','volMus')+sl('cVV','🗣 Громкость голосов','volVo')+sl('cVS','💥 Звуки (шаги, удары, выстрелы)','volSfx')+
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="cfgb" id="cFilm" style="flex:1">🎬 Вступление</button><button class="cfgb" id="cWho" style="flex:1">👥 Другой игрок</button><button class="cfgb" id="cRes" style="flex:1;background:#ff6b6b;color:#fff">🔄 Заново</button></div>'+
+    '<div style="display:flex;gap:6px;margin-top:6px"><button class="cfgb" id="cSw" style="flex:1;background:#ffe9a8">⚔️ Мои мечи</button><button class="cfgb" id="cAr" style="flex:1;background:#d9ecff">🛡 Моя броня</button></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="cfgb" id="cFilm" style="flex:1">🎬 Вступление</button><button class="cfgb" id="cWho" style="flex:1">👥 Другой игрок</button><button class="cfgb" id="cRes" style="flex:1;background:#ff6b6b;color:#fff">🔄 Заново</button></div>'+
     '<button class="cfgb" id="cOk" style="width:100%;margin-top:10px">▶ Продолжить игру</button>');
   var $=function(i){return document.getElementById(i)},re=function(){saveSoon();cfgOpen()};
   $('cAll').onclick=function(){st.allOff=!st.allOff;if(st.allOff)hush();gacApply();re()};
   $('cVo').onclick=function(){st.mute=!st.mute;if(st.mute)hush();$('mute').textContent=st.mute?'🔇':'🔊';re()};
   $('cMu').onclick=function(){st.noMusic=!st.noMusic;re()};
   [['cVM','volMus'],['cVV','volVo'],['cVS','volSfx']].forEach(function(p){var e=$(p[0]);e.oninput=function(){st[p[1]]=e.value/100;$(p[0]+'v').textContent=e.value+'%';gacApply();if(curAudio&&p[1]==='volVo')curAudio.volume=st.volVo;if(p[1]==='volSfx'&&typeof tone==='function')tone(660,.12,'triangle',.14)};e.onchange=function(){saveSoon()}});
-  $('cFilm').onclick=function(){hideModal();$('film').click()};
+  $('cSw').onclick=function(){hideModal();openForge('mine')};$('cAr').onclick=function(){hideModal();openArmor()};$('cFilm').onclick=function(){hideModal();$('film').click()};
   $('cWho').onclick=function(){hideModal();var w=$('who');if(w)w.click()};
   $('cRes').onclick=function(){hideModal();$('reset').click()};
   $('cOk').onclick=function(){hideModal()}}
@@ -1894,6 +1907,56 @@ setInterval(function(){if(partyTalkT>0)partyTalkT-=0.25},250);
 ['pointerdown','pointermove','pointerup','pointercancel'].forEach(function(t){document.addEventListener(t,function(e){
   if(e.__fw||!W3ACTIVE||(typeof MG_ON!=='undefined'&&MG_ON)||!e.target||e.target===cv||e.target.tagName!=='CANVAS')return;
   try{var ne=new PointerEvent(t,{pointerId:e.pointerId,pointerType:e.pointerType,clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,isPrimary:e.isPrimary,buttons:e.buttons,button:e.button,bubbles:false,cancelable:true});ne.__fw=1;cv.dispatchEvent(ne)}catch(x){}},true)});
+
+// ===== Разработчик: всегда максимум (даже если режим включён до старта героя) =====
+setInterval(function(){if(!state||!state.devOpen||!player)return;
+  if(!state.devMaxed){state.devMaxed=true;devMax();toast('🛠 Разработчик: уровень 30, все мечи ★★★★★, Меч Звёздного Света, 💎999');return}
+  var ch=false;SWORDS.forEach(function(sw){var o=owned(sw.id);if(!o){state.swords.push({id:sw.id,st:5});ch=true}else if(o.st<5){o.st=5;ch=true}});
+  if((state.lvl||1)<30){state.lvl=30;ch=true;if(typeof updLvl==='function')updLvl()}
+  if((state.gems||0)<999){state.gems=999;ch=true;updHud()}
+  if(ch)saveSoon()},2000);
+
+// ===== 🛡 БРОНЯ: часть на основной карте (пещеры, лабиринт), часть — награда за миры =====
+var ARMORS=[
+ {id:'a1',n:'🧢 Кожаный шлем',def:0.06,col:[0.6,0.4,0.25],hint:'пещера в горе дракона (запад)'},
+ {id:'a2',n:'🥾 Сапоги-скороходы',def:0.05,spd:0.12,col:[0.5,0.3,0.2],hint:'пещера в горе дракона (юг)'},
+ {id:'a3',n:'🛡 Деревянный щит',def:0.08,col:[0.7,0.5,0.3],hint:'дальняя пещера в горах'},
+ {id:'a4',n:'⛓ Кольчуга',def:0.10,col:[0.75,0.78,0.85],hint:'ещё одна дальняя пещера'},
+ {id:'a5',n:'✨ Звёздные доспехи',def:0.14,hp:2,col:[1.6,1.4,0.6],hint:'центр Лабиринта в Большой горе'},
+ {id:'a6',n:'🏎 Гоночный шлем',def:0.06,col:[1.2,0.3,0.3],world:1,hint:'победи в 🏎 Городе гонок'},
+ {id:'a7',n:'☁️ Облачный плащ',def:0.07,col:[0.85,0.9,1.3],world:3,hint:'пройди ☁️ Небесные острова'},
+ {id:'a8',n:'🤖 Робо-броня',def:0.12,col:[0.6,0.9,1.2],world:6,hint:'пройди 🤖 Город роботов'}];
+function armSpot(a){var c=null;if(a.id==='a1'&&ARM_CAVES[0])c=ARM_CAVES[0];if(a.id==='a2'&&ARM_CAVES[1])c=ARM_CAVES[1];if(a.id==='a3'&&CAVE_ENDS[0])c=CAVE_ENDS[0];if(a.id==='a4'&&CAVE_ENDS[1])c=CAVE_ENDS[1];if(a.id==='a5'&&LABY)c=[LABY.x,1,LABY.z];return c}
+function armHas(id){return (state.armor||[]).indexOf(id)>=0}
+function armSt(id){var m=state.armorSt||{};return m[id]||1}
+function armOne(a){return a.def*(1+0.25*(armSt(a.id)-1))}
+function armDef(){var d=0;ARMORS.forEach(function(a){if(armHas(a.id))d+=armOne(a)});return Math.min(0.7,d)}
+function armSpd(){var s=0;ARMORS.forEach(function(a){if(armHas(a.id)&&a.spd)s+=a.spd});return s}
+function armHp(){var s=0;ARMORS.forEach(function(a){if(armHas(a.id)&&a.hp)s+=a.hp});return s}
+function armorPick(id){var a=ARMORS.find(function(x){return x.id===id});if(!a||armHas(id))return;state.armor=state.armor||[];state.armor.push(id);
+  if(a.hp){player.maxhp=heartsFor(lvl());player.hp=player.maxhp}fanfare();burst&&burst();addXP(60);
+  showModal('<div class="reward">🛡</div><h2>Броня найдена!</h2><p><b>'+a.n+'</b></p><p>Защита: '+Math.round(armDef()*100)+'% ударов отскакивают'+(a.spd?' · бегаешь быстрее':'')+(a.hp?' · +'+a.hp+' сердечка':'')+'</p><p class="small">Брони собрано: '+state.armor.length+' / '+ARMORS.length+'</p><button class="go" id="ago">Ура!</button>');
+  document.getElementById('ago').onclick=hideModal;updHud();saveSoon()}
+function armorSpawn(){if(state.dim!=null)return;ARMORS.forEach(function(a){if(a.world!=null||armHas(a.id))return;var c=armSpot(a);if(!c)return;
+  if(ents.some(function(e){return e.kind==='armor'&&e.aid===a.id&&!e.dead}))return;var e=spawn('item',c[0],c[2],{kind:'armor',aid:a.id,col:a.col});if(e){e.y=c[1]+0.05}})}
+function openArmor(){var h='<h2>🛡 Моя броня</h2><p class="small">Защита: <b>'+Math.round(armDef()*100)+'%</b> ударов отскакивают'+(armSpd()?' · скорость +'+Math.round(armSpd()*100)+'%':'')+'</p><div class="swl">';
+  ARMORS.forEach(function(a){var o=armHas(a.id),st=armSt(a.id);h+='<div class="swc" style="opacity:'+(o?1:0.6)+'"><b>'+(o?a.n:'??? '+a.n.split(' ')[0])+'</b><span>'+(o?'★'.repeat(st)+'☆'.repeat(5-st)+' · защита '+Math.round(armOne(a)*100)+'%':'где искать: '+a.hint)+'</span>'+(o?'<div>'+(st<5?'<button data-aup="'+a.id+'">⬆️ 💎'+upCost(st)+'</button>':'<i>макс</i>')+'</div>':'')+'</div>'});
+  showModal(h+'</div><p class="small">💎 '+state.gems+' · прокачка брони — за алмазы, как у мечей</p><button class="go" id="agx">Готово</button>');document.getElementById('agx').onclick=hideModal;
+  Array.prototype.forEach.call(document.querySelectorAll('#mbox [data-aup]'),function(b){b.onclick=function(){var id=b.getAttribute('data-aup'),c=upCost(armSt(id));if(state.gems<c){toast('Не хватает 💎 — нужно '+c);return}
+    state.gems-=c;state.armorSt=state.armorSt||{};state.armorSt[id]=armSt(id)+1;tone(880,.15,'square',.07);puff(player.x,player.y+1,player.z,[0.8,0.9,1.2],20,4);updHud();saveSoon();openArmor()}})}
+// урон: броня даёт шанс, что удар отскочит
+var _hurtA=hurt;hurt=function(t,src){if(t===player&&!(t.inv>0)&&Math.random()<armDef()){t.inv=0.6;puff(t.x,t.y+1,t.z,[0.8,0.9,1],8,3);tone(1200,.06,'square',.06);return}return _hurtA(t,src)};
+if(typeof W3HOST!=='undefined'&&W3HOST.damage){var _w3d=W3HOST.damage;W3HOST.damage=function(n){if(Math.random()<armDef()){tone(1200,.06,'square',.06);return}return _w3d.apply(this,arguments)}}
+// награды за миры + появление брони на карте
+var armStones=-1;
+setInterval(function(){if(!player||!state)return;state.armor=state.armor||[];
+  var st=state.stones||[];if(armStones<0)armStones=st.length;
+  if(st.length!==armStones){armStones=st.length;ARMORS.forEach(function(a){if(a.world!=null&&st.indexOf(a.world)>=0&&!armHas(a.id))setTimeout(function(){if(!modalOpen())armorPick(a.id);else{state.armor.push(a.id);toast('🛡 Новая броня: '+a.n)}},6500)})}
+  if(state.devOpen&&ARMORS.some(function(a){return !armHas(a.id)||armSt(a.id)<5})){state.armorSt=state.armorSt||{};ARMORS.forEach(function(a){if(!armHas(a.id))state.armor.push(a.id);state.armorSt[a.id]=5});player.maxhp=heartsFor(lvl());player.hp=player.maxhp;updHud();saveSoon()}
+  if(!paused&&!CINE)armorSpawn()},1500);
+
+var _hFor=heartsFor;heartsFor=function(L){return _hFor(L)+(typeof armHp==='function'&&state?armHp():0)};
+var _dSp=dimSpeed;dimSpeed=function(){return _dSp()*(1+armSpd())};
 
 /* ================= hero picker & editor ================= */
 var HAIRS=['#2a170c','#4a2a18','#7a4a26','#b5824a','#dcb06a','#f0d48a','#c0392b','#1c1c1c','#ff8fbd','#8b6cf0'];
@@ -1975,6 +2038,7 @@ function update(dt){
     if(e.type==='chest'&&!e.mg&&!e.opened&&d<1.9&&Math.abs(e.y-player.y)<1.5&&!modalOpen()&&cooldownTask<=0)openTasks('chest',e);
     if(e.type==='crystal'&&d<1.2&&Math.abs(e.y-player.y)<2){e.dead=true;state.crystals.push(e.ci);puff(e.x,e.y+0.5,e.z,[0.6,0.9,1],16,4);tone(1300,.2,'sine',.12);toast('Кристалл! '+state.crystals.length+' / 5 💎');
       if(state.crystals.length>=5){spawn('egg',MOUNT.x-MOUNT.r-1,MOUNT.z+2,{});toast('Все кристаллы! Найди яйцо у подножия горы 🥚')}updQuest();saveSoon()}
+    if(e.type==='item'&&e.kind==='armor'&&d<1.6&&Math.abs(e.y-player.y)<2.5){e.dead=true;armorPick(e.aid);return}
     if(e.type==='item'&&d<1.3&&Math.abs(e.y-player.y)<2){e.dead=true;tone(1100,.12,'sine',.1);puff(e.x,e.y+0.4,e.z,[1,0.6,0.6],8,3);var sq=sideQ();if(sq){sq.have++;updQuest()}}
     if(e.type==='egg'&&d<1.4){e.dead=true;state.eggPicked=true;state.eggCarry=true;fanfare();completeLevel()}});
   SECRETS.forEach(function(sc,k){if(state.secrets.indexOf(k)>=0)return;if(Math.hypot(player.x-sc.x-0.5,player.z-sc.z-0.5)<sc.r&&(!sc.minY||player.y>=sc.minY)&&(k!==3||Math.abs(player.y-(sc.y||1))<3)){
