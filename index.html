@@ -1538,7 +1538,7 @@ var W3HOST={lines:{},getState:function(){return state},spend:function(n){if(stat
   say:function(who,text,name){voice(text,who);toast(name+': '+text)},
   win:function(){dimBossDown({di:state.dim})},exit:function(){w3Exit()}};
 function w3Enter(i){var D=DIMS[i];state.dim=i;W3ACTIVE=true;w3PartyOn=true;tagEls.forEach(function(d){d.style.display='none'});var st=document.getElementById('startag');if(st)st.style.display='none';document.body.classList.add('w3on');cv.style.display='none';if(riding)dismount();
-  var _withMe=party().length>0,names=[];HERO_KEYS.forEach(function(k,hi){if(hi!==state.heroIdx&&names.length<2&&k!=='Батыр')names.push(k)});
+  var _withMe=party().length>0,names=[];var _me=(state.heroes[state.heroIdx].name||'').trim().toLowerCase();HERO_KEYS.forEach(function(k,hi){if(hi===state.heroIdx||names.length>=2)return;var h=state.heroes[hi]||{},nm=HERO_KEYS.indexOf(h.name)>=0?h.name:k;if(h.boy||nm==='Батыр'||nm.toLowerCase()===_me||names.indexOf(nm)>=0)return;names.push(nm)});
   W3HOST.lines={before:beforeLine(D),intro:D.intro,villain:WORLD_STORY[D.id][1],friend:friendHello(D),goal:goalLine(D)};
   var won=state.stones.indexOf(i)>=0;
   W3E=w3Eng(i);W3E.enter({host:W3HOST,hero:HERO_KEYS[state.heroIdx]||'Жанель',name:state.heroes[state.heroIdx].name,party:names,won:won,ckpt:!won&&!!(state.ckpt&&state.ckpt[D.id]),dragonPal:!!state.dragonPal}).then(function(){
@@ -2092,6 +2092,13 @@ setInterval(function(){if(typeof ents==='undefined')return;ents.forEach(function
 // ===== 🏠 Вернулась домой через портал — сердечки полные и SOS снова 3 =====
 var _dimExitH=dimExit;dimExit=function(){var r=_dimExitH.apply(this,arguments);try{if(player){player.maxhp=heartsFor(lvl());player.hp=player.maxhp}state.sosDay=today();state.sosN=3;updHud();
   setTimeout(function(){toast('🏠 Дома отдохнула: ❤️ полные, 🆘 снова 3')},900);saveSoon()}catch(e){}return r};
+
+// ===== 👧 Нет двойников: если героиня назвалась как сестра (Айлита), та сестра становится той, кем был этот слот (Жанель) =====
+function fixTwins(){if(!state||!state.heroes||state.heroIdx==null)return;var me=(state.heroes[state.heroIdx].name||'').trim().toLowerCase();if(!me)return;
+  state.heroes.forEach(function(h,k){if(k===state.heroIdx||!h)return;if((h.name||'').trim().toLowerCase()===me){var used=state.heroes.map(function(x){return (x.name||'').toLowerCase()});
+    var def=HERO_DEFAULTS.find(function(d,j){return j!==k&&!d.boy&&used.indexOf(d.name.toLowerCase())<0})||HERO_DEFAULTS[state.heroIdx];
+    var nh=JSON.parse(JSON.stringify(def));nh.face=T_FACE+k;paintFace(nh.face,nh);prepHero(nh);state.heroes[k]=nh;ents.forEach(function(e){if(e.hi===k)e.hd=nh});saveSoon()}})}
+setInterval(function(){try{fixTwins()}catch(e){}},1500);
 
 /* ================= hero picker & editor ================= */
 var HAIRS=['#2a170c','#4a2a18','#7a4a26','#b5824a','#dcb06a','#f0d48a','#c0392b','#1c1c1c','#ff8fbd','#8b6cf0'];
