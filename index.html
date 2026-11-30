@@ -1890,6 +1890,11 @@ function partyIdle(e,dt){
   e.stillT=pm?0:(e.stillT||0)+dt}
 setInterval(function(){if(partyTalkT>0)partyTalkT-=0.25},250);
 
+// ===== 3D-миры на телефоне: касания по 3D-экрану передаём джойстику и камере =====
+['pointerdown','pointermove','pointerup','pointercancel'].forEach(function(t){document.addEventListener(t,function(e){
+  if(e.__fw||!W3ACTIVE||(typeof MG_ON!=='undefined'&&MG_ON)||!e.target||e.target===cv||e.target.tagName!=='CANVAS')return;
+  try{var ne=new PointerEvent(t,{pointerId:e.pointerId,pointerType:e.pointerType,clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,isPrimary:e.isPrimary,buttons:e.buttons,button:e.button,bubbles:false,cancelable:true});ne.__fw=1;cv.dispatchEvent(ne)}catch(x){}},true)});
+
 /* ================= hero picker & editor ================= */
 var HAIRS=['#2a170c','#4a2a18','#7a4a26','#b5824a','#dcb06a','#f0d48a','#c0392b','#1c1c1c','#ff8fbd','#8b6cf0'];
 var SKINS=['#f8dcc4','#f6cfae','#f0c39d','#e0a87e','#c48a5e','#8d5a3c'];
